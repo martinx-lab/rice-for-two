@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 253">
+<defs><pattern id="cloth" width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="rotate(-10)"><path fill="#499579" opacity=".17" d="M0 0h17v34H0zM0 0v17h34V0z"/></pattern></defs>
+<ellipse fill="url(#cloth)" cx="224" cy="194" rx="216" ry="52"/>
+<ellipse cx="217" cy="198" rx="164" ry="18" fill="#28624e" opacity=".15"/>
+<g stroke="#173f35" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<g transform="rotate(-7,124,160)">
+<path d="M115 125L47 35q-4-6 3-9t10 4l61 92m11 3L90 20q-3-8 5-9t9 7l34 105" fill="#f7bc63"/>
+<path d="M49 133q-9-21 11-29-2-18 20-19 7-21 25-14 18-25 37-7 20-6 26 12 21-2 23 19 19 6 12 28l-8 20H51Z" fill="#fffdf4"/>
+<path d="M79 113l5-4m13-14 6 3m29-17 3 4m30 12 6 2m-29 14 4-2" stroke="#b9bb9b" stroke-width="3"/>
+<path d="M96 188v17q27 6 58 0v-17" fill="#3c8c70"/>
+<path d="M38 125Q44 199 125 199Q197 199 213 125Z" fill="#89d2ad"/>
+<rect x="33" y="119" width="184" height="12" rx="6" fill="#fffef1"/>
+<path d="M112 152v5m40-5v5m-27 4q7 9 14 0" fill="none" stroke-width="5"/>
+<path d="M96 164h7m58 0h7" stroke="#fc8c70" stroke-width="9"/>
+</g>
+<g transform="rotate(6 298 150)">
+<path d="M239 134Q182 81 226 89Q239 63 258 90Q260 66 280 90L316 135" fill="#78b65f"/>
+<path d="M282 120C244 88 283 59 304 76Q329 46 351 78Q383 69 381 101Q409 113 368 141" fill="#fff9df"/>
+<ellipse cx="334" cy="100" rx="25" ry="22" fill="#ffbc38"/>
+<path d="M314 123q-8-26-29-16-20-19-35 8l-4 12" fill="#ff8258"/>
+<path d="M228 125l19 72q3 7 13 7h99q9 0 12-9l14-68" fill="#ff9c66"/>
+<path d="M231 130l33 68m119-67-31 68" stroke="#d57747" stroke-width="3"/>
+<rect x="218" y="119" width="178" height="14" rx="6" fill="#ffd287"/>
+<path d="M277 158q5-8 10 0m29 0q5-8 10 0m-32 7q7 10 15 0" fill="none" stroke-width="4.5"/>
+<path d="M265 166h7m58 0h7" stroke="#f06c51" stroke-width="9"/>
+</g>
+<path d="M217 72C159 31 211 21 219 44C241 6 279 43 217 72Z" fill="#ff7d71"/>
+<path d="M385 28q0 16 14 16-14 0-14 15 0-15-14-15 14 0 14-16ZM36 72q0 10 10 10-10 0-10 10 0-10-10-10 10 0 10-10Z" fill="#ffd35b" stroke-width="3"/>
+<path d="M405 103l9-9m-4 23 13-2M142 29l6 10m13-19 2 12" stroke-width="4" stroke="#43866c"/>
+</g></svg>
