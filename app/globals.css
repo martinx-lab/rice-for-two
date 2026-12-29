@@ -162,3 +162,9 @@ dialog{margin:auto auto 0;border-radius:24px 24px 0 0;max-height:94dvh;max-width
 .spin{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:385px){footer{padding-inline:12px}footer .primary{padding-inline:11px}.goals .two{gap:8px}.two.add{gap:8px}}
+
+.authTabs{margin:12px 0}.authForm{gap:10px;padding:0}.authForm label{display:grid;gap:6px}.inviteCode{overflow-wrap:anywhere;word-break:break-all;font-size:clamp(14px,3.6vw,20px)!important;letter-spacing:0!important;user-select:all}.betaRow{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid #e2e9e3;gap:8px}.betaRow small{display:block;margin-top:5px}.beta h3{margin:14px 0 2px}
+
+.activitySummary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.activitySummary>div{background:#f0f7ee;border-radius:12px;padding:10px}.activitySummary strong{display:block;font-size:23px;margin-top:4px}.activityHint{display:block;margin-top:7px;font-size:11px!important;line-height:1.4}.exerciseCard .two{margin:10px 0}.exerciseForm .exerciseEntry{border-bottom:1px solid #dce6dc;padding:12px 0}.exerciseForm label{display:grid;gap:5px}.exerciseImage{width:100%;max-height:320px;object-fit:contain;border-radius:10px;margin:8px 0}.exerciseForm .hint button{margin-top:8px;width:100%}
+
+.activityFoot{gap:8px;align-items:center!important}.activityFoot .link{white-space:nowrap;font-size:13px}.activityFoot .activityHint{flex:1}

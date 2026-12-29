@@ -9,7 +9,7 @@ async function post(body:object){
  if(!response.ok)throw Error(data.error||"没有识别成功，请重试。")
  return data
 }
-async function compress(file:File){
+export async function compress(file:File){
  if(file.size>30*1024*1024)throw Error("请选择小于 30 MB 的照片。")
  const url=URL.createObjectURL(file)
  try{
@@ -50,10 +50,10 @@ export default function Smart({diary,onUpdate,onResult,manage=false}:{diary:Diar
  const state=<>{error&&<div role="alert" className="error">{error}</div>}{busy&&<div role="status" className="row"><LoaderCircle size={18} className="spin"/>{busy}…</div>}</>
  return <div className="inside smart" ref={mounted}>
  {!diary.ready?<p>服务端密钥保护尚未就绪，请稍后再试。手动记录不受影响。</p>:setup?<><h3><KeyRound size={19}/>DeepSeek 官方 API</h3>
- {diary.me===1?<p>请让日记创建者在「个人设置」里配置 DeepSeek 密钥。配对后可共同使用。</p>:<>
- <div className="hint">{diary.ai?'已连接。更换密钥后，两个人都会使用新密钥。':'首次只需配置一次。配对后，两个人的识别费用都从你的 DeepSeek 账户扣除。'}</div>
+ {!diary.admin?<p>AI识别由管理员统一提供。若暂未连接，先使用手动记餐；每组每日独立12次。</p>:<>
+ <div className="hint">{diary.ai?'已连接。更换密钥后，所有内测空间都使用新密钥。':'首次只需配置一次。所有空间的AI识别费用都从你的 DeepSeek 账户扣除。'}</div>
  <label>{diary.ai?'更换密钥':'API 密钥'}<input type="password" placeholder="sk-…" autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false} maxLength={243} value={key} onChange={e=>setKey(e.target.value)}/></label>
- <small className="row"><ShieldCheck size={19}/>仅在服务器加密保存，搭子无法查看。所有识别共用每天 12 次的测试上限，按北京时间重置。</small>
+ <small className="row"><ShieldCheck size={19}/>仅在服务器加密保存，朋友及搭子无法查看。每组每天独立12次，按北京时间重置。</small>
  {state}
  <button className="primary" disabled={!key.trim()||!!busy} onClick={()=>run("验证密钥中",async()=>{
   if(!/^sk-[A-Za-z0-9_-]{12,240}$/.test(key.trim()))throw Error('请粘贴完整的 DeepSeek 官方密钥。')
@@ -61,7 +61,7 @@ export default function Smart({diary,onUpdate,onResult,manage=false}:{diary:Diar
  })}>验证并保存密钥</button>
  <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noreferrer" className="link">打开 DeepSeek 密钥管理页</a>
  {diary.ai&&<div className="between"><button className="link" disabled={!!busy} onClick={()=>{setSetup(false);setError('');setKey('')}}>返回 AI 记餐</button>
- <button className="link danger" disabled={!!busy} onClick={()=>{if(confirm('移除日记中的密钥？两人将暂停 AI 识别，已有记录保留。'))run("移除中",async()=>{await post({op:'unset'});setKey('');setSaved(false);await onUpdate()})}}>移除密钥</button></div>}
+ <button className="link danger" disabled={!!busy} onClick={()=>{if(confirm('移除日记中的密钥？所有空间将暂停 AI 识别，已有记录保留。'))run("移除中",async()=>{await post({op:'unset'});setKey('');setSaved(false);await onUpdate()})}}>移除密钥</button></div>}
  </>}</>:<>
  {saved&&<div className="hint">密钥验证成功，现在可以记餐了。</div>}
  <label>这餐吃了什么？
@@ -77,7 +77,7 @@ export default function Smart({diary,onUpdate,onResult,manage=false}:{diary:Diar
   const r=await post({op:'analyze',text:text.trim(),image:image||undefined})
   if(mounted.current)onResult(r.foods,r.slot,r.note)
  })}><Sparkles size={18}/>识别并估算营养</button>
- <small>点击后会将这次输入的文字和压缩图片发给 DeepSeek 处理，按 API 用量计费。日记不保存原图，确认后才记入餐食。</small>
- {diary.me===0&&<button disabled={!!busy} className="link" onClick={()=>{setSetup(true);setError('')}}><KeyRound size={15}/>管理 DeepSeek 密钥</button>}</>}
+ <small>点击后会将这次输入的文字和压缩图片发给 DeepSeek 处理，费用由内测管理员的 API 账户承担。日记不保存原图，确认后才记入餐食。</small>
+ {diary.admin&&<button disabled={!!busy} className="link" onClick={()=>{setSetup(true);setError('')}}><KeyRound size={15}/>管理 DeepSeek 密钥</button>}</>}
  </div>
 }
