@@ -1,7 +1,9 @@
 export type Food={name:string,unit:string,k:number,p:number,c:number,f:number,q:number}
 export type Meal={id:string,day:string,person:number,slot:number,foods:Food[]}
 export type Profile={name:string,k:number,p:number,c?:number,f?:number}
-export type Diary={me:number,paired:boolean,ai:boolean,ready:boolean,profiles:Profile[],records:Meal[]}
+export type ExerciseItem={name:string,minutes:number,k:number}
+export type ExerciseRecord={id:string,day:string,person:number,items:ExerciseItem[]}
+export type Diary={me:number,paired:boolean,ai:boolean,ready:boolean,profiles:Profile[],records:Meal[],exercises?:ExerciseRecord[],admin?:boolean,legacy?:boolean,partnerAssigned?:boolean}
 export const groups=['食堂','外卖','主食','饮品','加餐']
 const list=[
 `宫保鸡丁 小份150g 295 21 14 17
