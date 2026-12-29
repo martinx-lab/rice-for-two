@@ -27,10 +27,22 @@ export function cloudStore(envId,apiKey=process.env.RICE_DB_KEY,fetcher=fetch){
    }
    throw new Error('Concurrent database change, please retry');
   },
-  async list(start,end){
+  async listExercises(start,end,space){
+   if(space!=='legacy'&&!/^[0-9a-f-]{36}$/.test(space||''))throw new Error('Invalid space');
+   const prefix='x_'+space+'_';let items=[];
+   for(let offset=0;offset<2000;offset+=100){
+    const rows=await req('rice_docs?select=data&id=like.'+encodeURIComponent(prefix+'*')+'&data->>exerciseDay=gte.'+start+'&data->>exerciseDay=lte.'+end+'&order=id.asc&limit=100&offset='+offset);
+    if(!Array.isArray(rows))throw new Error('Invalid exercise response');
+    items.push(...rows.map(x=>x.data));if(rows.length<100)return items.sort((a,b)=>a.at-b.at);
+   }
+   throw new Error('Too many exercise records');
+  },
+  async list(start,end,space){
+   if(space!=='legacy'&&!/^[0-9a-f-]{36}$/.test(space||''))throw new Error('Invalid space');
+   const prefix=space==='legacy'?'m_':'s_'+space+'_m_';
    let items=[];
    for(let offset=0;offset<2000;offset+=100){
-    const rows=await req('rice_docs?select=data&day=gte.'+start+'&day=lte.'+end+'&order=id.asc&limit=100&offset='+offset);
+    const rows=await req('rice_docs?select=data&id=like.'+encodeURIComponent(prefix+'*')+'&day=gte.'+start+'&day=lte.'+end+'&order=id.asc&limit=100&offset='+offset);
     if(!Array.isArray(rows))throw new Error('Invalid records response');
     items.push(...rows.map(x=>x.data));
     if(rows.length<100)return items.sort((a,b)=>a.at-b.at);

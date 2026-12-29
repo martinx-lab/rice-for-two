@@ -5,7 +5,8 @@ import {makeServer} from './server.mjs';
 function memory(){
  let docs=new Map(), chain=Promise.resolve();
  const get=async id=>structuredClone(docs.get(id)||null);
- return {get,async list(a,b){return [...docs.values()].filter(x=>x.kind==='meal'&&x.day>=a&&x.day<=b).map(x=>structuredClone(x));},
+ return {get,async list(a,b,space){return [...docs.values()].filter(x=>x.kind==='meal'&&x.day>=a&&x.day<=b&&(space==='legacy'?!x.space:x.space===space)).map(x=>structuredClone(x));},
+ async listExercises(a,b,space){return [...docs.values()].filter(x=>x.kind==='exercise'&&x.space===space&&x.exerciseDay>=a&&x.exerciseDay<=b).map(x=>structuredClone(x));},
  tx(fn){const run=chain.then(async()=>{const copy=structuredClone(docs);const out=await fn({get:async id=>structuredClone(copy.get(id)||null),set:async(id,d)=>copy.set(id,structuredClone(d)),remove:async id=>copy.delete(id)});docs=copy;return out;});chain=run.catch(()=>{});return run;}};
 }
 test('two devices, shared meals, isolated writes, single-use pairing and revoke',async()=>{
@@ -39,4 +40,99 @@ test('two devices, shared meals, isolated writes, single-use pairing and revoke'
   assert.equal((await api(meal,b)).s,401);
   assert.equal((await api(null,a)).j.records.length,2);
  }finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
+});
+
+test('beta authorization, isolated spaces, passwords, partner, admin cap, legacy compatibility and shared administrator key',async()=>{
+ const db=memory(),ownerCode=randomBytes(24).toString('hex'),seen=[];
+ const opts={ownerCode,wrapKey:randomBytes(32).toString('base64'),verifyKey:async()=>{},recognizeFood:async(key)=>{seen.push(key);return {foods:[]}},recognizeActivity:async(key)=>{seen.push(key);return {items:[{name:'跑步',minutes:30,k:200}],note:'测试'}}};
+ const server=makeServer(db,opts);await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ try{
+  const url='http://127.0.0.1:'+server.address().port,day=new Date(Date.now()+28800000).toISOString().slice(0,10);
+  const api=async(body,cookie='')=>{const r=await fetch(url+'/api?day='+day,{method:body?'POST':'GET',headers:{cookie,...body&&{'content-type':'application/json','x-diary':'1'}},...body&&{body:JSON.stringify(body)}});return {s:r.status,j:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]};};
+  const password='Long-test-only-passphrase-2026',reg=(code,username)=>({op:'register',code,username,password,name:username});
+  const legacy=(await api({op:'owner',code:ownerCode})).cookie;
+  const food={op:'save',day,slot:0,foods:[{name:'原日记测试',unit:'份',q:1,k:10,p:1,c:1,f:0}]};
+  assert.equal((await api(food,legacy)).s,200);
+  assert.equal((await api({op:'betaInvite',label:'未授权'})).s,401);
+  assert.equal((await api(reg('F'+'A'.repeat(32),'friend_x'))).s,400);
+  const f1=(await api({op:'betaInvite',label:'甲'},legacy)).j.code;
+  const f2=(await api({op:'betaInvite',label:'乙'},legacy)).j.code;
+  assert.match(f1,/^F[0-9A-F]{32}$/);
+  assert.notEqual(f1,f2);
+  const aa=await api(reg(f1,'friend_a')),bb=await api(reg(f2,'friend_b'));
+  assert.equal(aa.s,200);assert.equal(bb.s,200);
+  const a=aa.cookie,b=bb.cookie;
+  assert.equal((await api(reg(f1,'friend_c'))).s,400);
+  assert.equal((await api({op:'betaList'},a)).s,403);
+  assert.equal((await api({op:'betaInvite',label:'攻击'},a)).s,403);
+  assert.equal((await api(null,a)).j.records.length,0);
+  assert.equal((await api({...food,foods:[{...food.foods[0],name:'甲组餐食'}]},a)).s,200);
+  assert.equal((await api({...food,foods:[{...food.foods[0],name:'乙组餐食'}]},b)).s,200);
+  const ma=(await api(null,a)).j.records[0],mb=(await api(null,b)).j.records[0],ml=(await api(null,legacy)).j.records[0];
+  assert.equal(ma.foods[0].name,'甲组餐食');assert.equal(mb.foods[0].name,'乙组餐食');assert.equal(ml.foods[0].name,'原日记测试');
+  assert.equal((await api({...food,id:ma.id},b)).s,403);
+  assert.equal((await api({op:'remove',id:mb.id},legacy)).s,403);
+  assert.equal((await api({op:'remove',id:ml.id},a)).s,403);
+  const p1=(await api({op:'invite'},a)).j.code;assert.match(p1,/^P[0-9A-F]{32}$/);
+  const cp=await api(reg(p1,'partner_a'));assert.equal(cp.s,200);const p=cp.cookie;
+  assert.equal((await api(reg(p1,'partner_b'))).s,400);
+  assert.equal((await api(null,p)).j.me,1);
+  assert.equal((await api(null,p)).j.records[0].id,ma.id);
+  assert.equal((await api({...food,id:ma.id},p)).s,403);
+  assert.equal((await api(food,p)).s,200);
+  assert.equal((await api(null,a)).j.records.length,2);
+  assert.equal((await api({op:'revoke'},a)).s,200);
+  assert.deepEqual((await api(null,p)).j,{login:false});
+  assert.equal((await api({op:'invite'},a)).s,409);
+  assert.equal((await api({op:'restorePartner'},a)).s,200);
+  assert.equal((await api(null,p)).j.records.length,2);
+  assert.equal((await api({op:'key',value:'sk-test-shared-admin-key'},legacy)).s,200);
+  assert.equal((await api({op:'key',value:'sk-test-key-of-first-space'},a)).s,403);
+  assert.equal((await api({op:'key',value:'sk-test-key-of-second-space'},b)).s,403);
+  assert.equal((await api({op:'unset'},a)).s,403);
+  assert.equal((await api({op:'key',value:'sk-test-key-of-first-space'},p)).s,403);
+  assert.equal((await api({op:'analyze',text:'测试'},a)).s,200);
+  assert.equal((await api({op:'analyze',text:'测试'},b)).s,200);
+  assert.deepEqual(seen,['sk-test-shared-admin-key','sk-test-shared-admin-key']);
+  assert.equal((await api({op:'analyze',text:'测试'},legacy)).s,200);
+  const state=(await api({op:'betaList'},legacy)).j;assert.equal(state.spaces.length,2);
+  assert.equal(state.spaces[0].aiCalls,1);
+  const cfgId='cfg_'+state.spaces[0].id;await db.tx(async tx=>{const c=await tx.get(cfgId);c.aiCalls=12;await tx.set(cfgId,c)});
+  assert.equal((await api({op:'analyze',text:'测试'},a)).s,429);
+  assert.equal((await api({op:'exerciseAnalyze',image:'data:image/jpeg;base64,/9j/AAAA'},a)).s,429);
+  assert.equal((await api({op:'betaList'},legacy)).j.spaces[1].aiCalls,1);
+  assert.equal(JSON.stringify(state).includes('甲组餐食'),false);
+  assert.equal(JSON.stringify(state).includes('sk-test'),false);
+  const ex={op:'exerciseSave',day,items:[{name:'跑步',minutes:30,k:200}]};
+  assert.equal((await api(ex,a)).s,200);
+  const ea=(await api(null,a)).j.exercises;assert.equal(ea.length,1);assert.equal(ea[0].items[0].k,200);
+  assert.equal((await api(null,p)).j.exercises.length,1);assert.equal((await api(null,b)).j.exercises.length,0);assert.equal((await api(null,legacy)).j.exercises.length,0);
+  assert.equal((await api({...ex,id:ea[0].id},p)).s,403);assert.equal((await api({op:'exerciseRemove',id:ea[0].id},b)).s,403);
+  assert.equal((await api({...ex,id:ea[0].id,items:[{name:'跑步',minutes:35,k:220}]},a)).s,200);
+  assert.equal((await api(null,p)).j.exercises[0].items[0].k,220);
+  // Clear cooldown in the fake store, then prove AI exercise uses the same group counter/key.
+  const cfgB='cfg_'+state.spaces[1].id;await db.tx(async tx=>{const c=await tx.get(cfgB);c.lastCall=0;await tx.set(cfgB,c)});
+  const ar=await api({op:'exerciseAnalyze',image:'data:image/jpeg;base64,/9j/AAAA'},b);assert.equal(ar.s,200);assert.equal(ar.j.items[0].k,200);
+  assert.equal(seen.at(-1),'sk-test-shared-admin-key');
+  assert.equal((await api({op:'betaList'},legacy)).j.spaces[1].aiCalls,2);
+  assert.equal((await api({op:'exerciseRemove',id:ea[0].id},a)).s,200);
+  assert.equal((await api(null,p)).j.exercises.length,0);
+  const space=state.spaces.find(x=>x.label==='甲');
+  assert.equal((await api({op:'betaToggle',id:space.id,enabled:false},legacy)).s,200);
+  assert.deepEqual((await api(null,a)).j,{login:false});
+  assert.equal((await api(food,p)).s,401);
+  assert.equal((await api(null,b)).j.records.length,1);
+  assert.equal((await api({op:'betaToggle',id:space.id,enabled:true},legacy)).s,200);
+  assert.equal((await api(null,a)).j.records.length,2);
+  const bad=await api({op:'login',username:'friend_a',password:'incorrect-password'});assert.equal(bad.s,401);
+  const r=await api({op:'login',username:'FRIEND_A',password});assert.equal(r.s,200);
+  assert.equal((await api(null,r.cookie)).j.records.length,2);
+  assert.equal((await api({op:'logout'},r.cookie)).s,200);
+  assert.deepEqual((await api(null,r.cookie)).j,{login:false});
+  for(let i=0;i<3;i++)assert.equal((await api({op:'betaInvite',label:'好友'+i},legacy)).s,200);
+  assert.equal((await api({op:'betaInvite',label:'超额'},legacy)).s,409);
+  const pending=(await api({op:'betaList'},legacy)).j.pending;assert.equal(pending.length,3);
+  assert.equal((await api({op:'betaCancel',id:pending[0].id},legacy)).s,200);
+  assert.equal((await api({op:'betaInvite',label:'补发'},legacy)).s,200);
+ } finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
 });
